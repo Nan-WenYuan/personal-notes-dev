@@ -26,6 +26,7 @@ const quadrants = [
   { title: "不重要但紧急", hint: "尽快处理或委托", color: "var(--color-info)" },
   { title: "不重要不紧急", hint: "有空再做", color: "var(--color-success)" },
 ];
+const quadrantDisplayOrder = [0, 2, 1, 3] as const;
 
 export function QuadrantBoard({
   timer,
@@ -397,7 +398,8 @@ export function QuadrantBoard({
           onLostPointerCapture={taskDrag.cancel}
           className={`quadrant-grid flex-1 min-h-0 overflow-auto grid grid-cols-1 md:grid-cols-2 auto-rows-fr ${taskDrag.view ? "is-dragging" : ""}`}
         >
-          {quadrants.map((quadrant, index) => {
+          {quadrantDisplayOrder.map((index) => {
+            const quadrant = quadrants[index];
             const list = taskDrag.preview.filter(
               (task) => task.quadrant === index && !task.completed,
             );

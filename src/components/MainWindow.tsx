@@ -4004,18 +4004,13 @@ export function MainWindow({
 
                       {(viewMode === "preview" || viewMode === "split") && (
                         <div className="flex flex-col min-h-0 min-w-0 flex-1">
-                          {viewMode === "split" && (
-                            <div className="px-4 pt-2.5 pb-1 shrink-0">
-                              <span className="text-[10px] text-ink-ghost/60 font-mono tracking-widest uppercase">
-                                {t("main.editor.previewLabel", { defaultValue: "Preview" })}
-                              </span>
-                            </div>
-                          )}
                           <div
                             ref={previewScrollRef}
                             onScroll={handlePreviewScroll}
-                            className={`flex-1 overflow-y-auto px-6 pb-6 ${
-                              viewMode === "preview" ? "pt-3" : "pt-1"
+                            role="region"
+                            aria-label={t("main.editor.previewLabel", { defaultValue: "Preview" })}
+                            className={`flex-1 overflow-y-auto pb-6 ${
+                              viewMode === "preview" ? "px-6 pt-3" : "split-markdown-preview px-5 pt-2"
                             }`}
                           >
                             <MarkdownPreview

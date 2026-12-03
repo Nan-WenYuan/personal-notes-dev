@@ -5,9 +5,18 @@ import { ProjectPage, requirementStage, type ProjectTask } from "./ProjectPage";
 import { useProjectDrag } from "./useProjectDrag";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Folder, Plus, Search, MoreHorizontal, Check, X, GripVertical } from "lucide-react";
+import {
+  Folder,
+  Plus,
+  Search,
+  MoreHorizontal,
+  Check,
+  X,
+  GripVertical,
+} from "lucide-react";
 import { getErrorMessage, listNotes } from "../features/notes/api";
 import "./ProjectList.css";
+import { ProjectStatusSelect } from "./ProjectStatusSelect";
 
 const statuses = {
   active: "开发中",
@@ -44,6 +53,8 @@ export function ProjectList({
   const [draft, setDraft] = useState<{ id?: string; name: string; status: Status } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState("");
   const savingRef = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -125,6 +136,26 @@ export function ProjectList({
     }
   }
   saveRef.current = save;
+  async function changeStatus(project: Project, status: Status) {
+    if (draft || busy || savingRef.current || status === project.status) return;
+    savingRef.current = true;
+    setStatusSavingId(project.id);
+    setStatusError("");
+    try {
+      setProjects(
+        await invoke<Project[]>("projects_upsert", {
+          id: project.id,
+          name: project.name,
+          status,
+        }),
+      );
+    } catch (e) {
+      setStatusError(getErrorMessage(e));
+    } finally {
+      savingRef.current = false;
+      setStatusSavingId(null);
+    }
+  }
   const visible = projects.filter(
     (p) =>
       p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) &&
@@ -144,7 +175,7 @@ export function ProjectList({
       setReordering(false);
     }
   });
-  const busy = reordering || !!projectDrag.view;
+  const busy = reordering || !!projectDrag.view || statusSavingId !== null;
   const editorRow = draft && (
     <tr
       ref={editorRef}
@@ -286,9 +317,9 @@ export function ProjectList({
           ))}
         </div>
       </div>
-      {orderError && (
+      {(orderError || statusError) && (
         <p className="project-inline-error" role="alert">
-          {orderError}
+          {orderError || statusError}
         </p>
       )}
       <div
@@ -341,7 +372,7 @@ export function ProjectList({
                         className="project-drag-handle"
                         aria-label={`拖动排序 ${p.name}`}
                         title="拖动排序"
-                        disabled={!!draft || reordering}
+                        disabled={!!draft || reordering || statusSavingId !== null}
                         onPointerDown={(e) => projectDrag.start(e, p.id)}
                         onClick={(e) => e.stopPropagation()}
                         onDoubleClick={(e) => e.stopPropagation()}
@@ -364,7 +395,14 @@ export function ProjectList({
                     </div>
                   </td>
                   <td>
-                    <span className={`project-status ${p.status}`}>{statuses[p.status]}</span>
+                    <ProjectStatusSelect
+                      value={p.status}
+                      options={statuses}
+                      disabled={!!draft || busy}
+                      saving={statusSavingId === p.id}
+                      label={`${p.name}的项目状态`}
+                      onChange={(value) => void changeStatus(p, value as Status)}
+                    />
                   </td>
                   <td>{(p.tasks ?? []).filter((t) => requirementStage(t) !== "done").length}</td>
                   <td>

@@ -317,6 +317,14 @@ input::placeholder {
   cursor: text;
 }
 
+.split-markdown-preview > .markdown-selectable > :first-child {
+  margin-top: 0;
+}
+
+.split-markdown-preview > .markdown-selectable > p:first-child {
+  line-height: 1.9;
+}
+
 .markdown-selectable button,
 .markdown-selectable svg {
   -webkit-user-select: none;
